@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filament</title>
+<style>
+  body { font-family: sans-serif; background:#111; color:#fff; margin:0; padding:20px; text-align:center; }
+  #restant { font-size:64px; font-weight:bold; margin:20px 0 0; }
+  #etat { font-size:18px; margin-bottom:20px; }
+  .ok { color:#4caf50; } .orange { color:#ff9800; } .rouge { color:#f44336; }
+  input { font-size:20px; padding:12px; width:60%; border-radius:8px; border:none; }
+  button { font-size:20px; padding:12px 20px; border-radius:8px; border:none; background:#2196f3; color:#fff; margin:5px; }
+  #reset { background:#555; font-size:14px; }
+  ul { list-style:none; padding:0; text-align:left; max-width:400px; margin:20px auto; }
+  li { padding:8px; border-bottom:1px solid #333; display:flex; justify-content:space-between; }
+  li span.del { color:#f44336; }
+</style>
+</head>
+<body>
+  <div id="restant" class="ok">1000 g</div>
+  <div id="etat">restant sur la bobine</div>
+
+  <input id="poids" type="number" inputmode="decimal" placeholder="Poids du print (g)">
+  <button onclick="ajouter()">Ajouter</button>
+
+  <ul id="liste"></ul>
+  <button id="reset" onclick="nouvelle()">Nouvelle bobine</button>
+
+<script>
+  const TOTAL = 1000, ALERTE = 100, ATTENTION = 250;
+  let prints = JSON.parse(localStorage.getItem('prints') || '[]');
+
+  function sauver() {
+    localStorage.setItem('prints', JSON.stringify(prints));
+  }
+
+  function ajouter() {
+    const champ = document.getElementById('poids');
+    const v = parseFloat(champ.value);
+    if (!v || v <= 0) return;
+    prints.push(v);
+    champ.value = '';
+    sauver();
+    afficher();
+  }
+
+  function supprimer(i) {
+    prints.splice(i, 1);
+    sauver();
+    afficher();
+  }
+
+  function nouvelle() {
+    if (confirm('Nouvelle bobine ? Ça efface tout l\'historique.')) {
+      prints = [];
+      sauver();
+      afficher();
+    }
+  }
+
+  function afficher() {
+    const utilise = prints.reduce((a, b) => a + b, 0);
+    const reste = Math.round((TOTAL - utilise) * 10) / 10;
+    const el = document.getElementById('restant');
+    el.textContent = reste + ' g';
+    el.className = reste <= ALERTE ? 'rouge' : reste <= ATTENTION ? 'orange' : 'ok';
+    document.getElementById('etat').textContent =
+      reste <= ALERTE ? 'CHANGE LA BOBINE !' : 'restant sur la bobine';
+    document.getElementById('liste').innerHTML = prints.map((p, i) =>
+      `<li>Print ${i + 1} : ${p} g <span class="del" onclick="supprimer(${i})">✕</span></li>`).join('');
+  }
+
+  afficher();
+</script>
+</body>
+</html>
